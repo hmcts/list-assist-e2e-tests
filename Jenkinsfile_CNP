@@ -215,6 +215,24 @@ withNightlyPipeline(type, product, component, 600) {
 
   def runMergeReportsStage = {
     stage('Merge Reports') {
+      if (fileExists('allure-results')) {
+        try {
+          sh 'yarn allure generate allure-results --output allure-report --clean'
+          publishHTML([
+            allowMissing: false,
+            alwaysLinkToLastBuild: true,
+            keepAll: true,
+            reportDir: 'allure-report',
+            reportFiles: 'index.html',
+            reportName: 'Allure Report 3'
+          ])
+        } catch (Exception e) {
+          echo "Allure Report 3 generation failed; continuing with existing reports: ${e}"
+        }
+      } else {
+        echo 'No Allure results found to generate, skipping Allure Report 3.'
+      }
+
       try {
         def blobDirs = sh(script: 'find blob-reports -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort', returnStdout: true).trim().split('\n').findAll { it }
         if (!blobDirs || blobDirs.size() == 0 || blobDirs[0].isEmpty()) {
@@ -248,6 +266,7 @@ withNightlyPipeline(type, product, component, 600) {
   def regressionSpecFilesChanged = []
 
   stage('Prepare Test Run') {
+    yarnBuilder.yarn('allure:clean')
     if (isPrBuild) {
       // Detect changed spec files in bvt and regression folders for PR builds
       sh 'git remote set-url origin $(git config --get remote.origin.url)'
@@ -300,49 +319,52 @@ withNightlyPipeline(type, product, component, 600) {
     currentBuild.description = "Running tests in environment: ${params.ENVIRONMENT}<br>Suite: ${params.TEST_SUITE}"
 
     // Run test suite based on build type and parameters
-    if (params.TAGS_TO_RUN && !params.TAGS_TO_RUN.isEmpty()) {
-      stage("${params.TAGS_TO_RUN} E2E Tests ${params.browser}") {
-        currentBuild.displayName = "${params.TAGS_TO_RUN} E2E Tests"
-        withEnv(["BLOB_REPORT_DIR=blob-reports/Tags-${params.browser}"]) {
-          yarnBuilder.yarn(buildPlaywrightCommand(params.TAGS_TO_RUN))
-        }
-      }
-    } else if (isPrBuild) {
-      // PR builds
-      if (params.TEST_SUITE == '@pr-build') {
-        stage("PR: @pr-build Tagged Tests") {
-          currentBuild.displayName = "PR: @pr-build Tagged Tests + Changed Files"
-          withEnv(["BLOB_REPORT_DIR=blob-reports/PR-pr-build-tagged-tests"]) {
-            yarnBuilder.yarn("playwright test --grep @pr-build --project=bvt-${params.browser}")
+    try {
+      if (params.TAGS_TO_RUN && !params.TAGS_TO_RUN.isEmpty()) {
+        stage("${params.TAGS_TO_RUN} E2E Tests ${params.browser}") {
+          currentBuild.displayName = "${params.TAGS_TO_RUN} E2E Tests"
+          withEnv(["BLOB_REPORT_DIR=blob-reports/Tags-${params.browser}"]) {
+            yarnBuilder.yarn(buildPlaywrightCommand(params.TAGS_TO_RUN))
           }
         }
-        // Run any changed spec files in addition to @pr-build tests
-        runChangedSpecFilesStages(bvtSpecFilesChanged, regressionSpecFilesChanged)
+      } else if (isPrBuild) {
+        // PR builds
+        if (params.TEST_SUITE == '@pr-build') {
+          stage("PR: @pr-build Tagged Tests") {
+            currentBuild.displayName = "PR: @pr-build Tagged Tests + Changed Files"
+            withEnv(["BLOB_REPORT_DIR=blob-reports/PR-pr-build-tagged-tests"]) {
+              yarnBuilder.yarn("playwright test --grep @pr-build --project=bvt-${params.browser}")
+            }
+          }
+          // Run any changed spec files in addition to @pr-build tests
+          runChangedSpecFilesStages(bvtSpecFilesChanged, regressionSpecFilesChanged)
+        } else if (params.TEST_SUITE == 'bvt') {
+          currentBuild.displayName = "PR: BVT Suite"
+          runBvtStage()
+        } else if (params.TEST_SUITE == 'regression') {
+          currentBuild.displayName = "PR: Regression Suite"
+          runRegressionStages(regressionStages)
+        } else if (params.TEST_SUITE == 'bvt_and_regression') {
+          currentBuild.displayName = "PR: BVT + Regression Suite"
+          runBvtStage()
+          runRegressionStages(regressionStages)
+          runSmokeStages(smokeStages)
+        }
       } else if (params.TEST_SUITE == 'bvt') {
-        currentBuild.displayName = "PR: BVT Suite"
+        currentBuild.displayName = "BVT Suite"
         runBvtStage()
       } else if (params.TEST_SUITE == 'regression') {
-        currentBuild.displayName = "PR: Regression Suite"
+        currentBuild.displayName = "Regression Suite"
         runRegressionStages(regressionStages)
-      } else if (params.TEST_SUITE == 'bvt_and_regression') {
-        currentBuild.displayName = "PR: BVT + Regression Suite"
+      } else {
+        // bvt_and_regression (default for master)
+        currentBuild.displayName = "BVT + Regression Suite"
         runBvtStage()
         runRegressionStages(regressionStages)
         runSmokeStages(smokeStages)
       }
-    } else if (params.TEST_SUITE == 'bvt') {
-      currentBuild.displayName = "BVT Suite"
-      runBvtStage()
-    } else if (params.TEST_SUITE == 'regression') {
-      currentBuild.displayName = "Regression Suite"
-      runRegressionStages(regressionStages)
-    } else {
-      // bvt_and_regression (default for master)
-      currentBuild.displayName = "BVT + Regression Suite"
-      runBvtStage()
-      runRegressionStages(regressionStages)
-      runSmokeStages(smokeStages)
+    } finally {
+      runMergeReportsStage()
     }
-    runMergeReportsStage()
   }
 }
