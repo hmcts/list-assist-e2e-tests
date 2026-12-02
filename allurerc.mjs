@@ -7,11 +7,19 @@ export default defineConfig({
     awesome: {
       options: {
         reportName: "Test Results",
+        singleFile: true,
       },
     },
     dashboard: {
       options: {
         reportName: "Dashboard",
+        singleFile: true,
+      },
+    },
+    allure2: {
+      options: {
+        reportName: "Classic Allure Report",
+        singleFile: true,
       },
     },
   },

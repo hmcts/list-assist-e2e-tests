@@ -202,12 +202,18 @@ withNightlyPipeline(type, product, component, 600) {
       if (fileExists('allure-results')) {
         try {
           sh 'yarn allure generate allure-results --output allure-report --clean'
+          try {
+            archiveArtifacts artifacts: 'allure-report/awesome/index.html,allure-report/dashboard/index.html,allure-report/allure2/index.html'
+          } catch (Exception e) {
+            echo "Allure standalone report archiving failed; continuing with report publishing: ${e}"
+          }
           publishHTML([
             allowMissing: false,
             alwaysLinkToLastBuild: true,
             keepAll: true,
             reportDir: 'allure-report',
-            reportFiles: 'index.html',
+            reportFiles: 'index.html,awesome/index.html,dashboard/index.html,allure2/index.html',
+            reportTitles: 'Overview,Awesome,Dashboard,Allure2',
             reportName: 'Allure Report 3'
           ])
         } catch (Exception e) {
