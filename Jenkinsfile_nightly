@@ -199,6 +199,30 @@ withNightlyPipeline(type, product, component, 600) {
 
   def runMergeReportsStage = {
     stage('Merge Reports') {
+      if (fileExists('allure-results')) {
+        try {
+          sh 'yarn allure generate allure-results --output allure-report --clean'
+          try {
+            archiveArtifacts artifacts: 'allure-report/awesome/index.html,allure-report/dashboard/index.html,allure-report/allure2/index.html'
+          } catch (Exception e) {
+            echo "Allure standalone report archiving failed; continuing with report publishing: ${e}"
+          }
+          publishHTML([
+            allowMissing: false,
+            alwaysLinkToLastBuild: true,
+            keepAll: true,
+            reportDir: 'allure-report',
+            reportFiles: 'index.html,awesome/index.html,dashboard/index.html,allure2/index.html',
+            reportTitles: 'Overview,Awesome,Dashboard,Allure2',
+            reportName: 'Allure Report 3'
+          ])
+        } catch (Exception e) {
+          echo "Allure Report 3 generation failed; continuing with existing reports: ${e}"
+        }
+      } else {
+        echo 'No Allure results found to generate, skipping Allure Report 3.'
+      }
+
       try {
         def blobDirs = sh(script: 'find blob-reports -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort', returnStdout: true).trim().split('\n').findAll { it }
         if (!blobDirs || blobDirs.size() == 0 || blobDirs[0].isEmpty()) {
@@ -239,34 +263,37 @@ withNightlyPipeline(type, product, component, 600) {
   }
 
   afterAlways('DependencyCheckNightly') {
+    yarnBuilder.yarn('allure:clean')
     stage('Set up playwright') {
       yarnBuilder.yarn('setup')
     }
 
-    if (params.TAGS_TO_RUN && !params.TAGS_TO_RUN.isEmpty()) {
-      currentBuild.description = "Suite: ${params.TAGS_TO_RUN}"
-      stage("${params.TAGS_TO_RUN} E2E Tests ${params.browser}") {
-        currentBuild.displayName = "${params.TAGS_TO_RUN} E2E Tests"
-        withEnv(["BLOB_REPORT_DIR=blob-reports/Tags-${params.browser}"]) {
-          yarnBuilder.yarn(buildPlaywrightCommand(params.TAGS_TO_RUN))
+    try {
+      if (params.TAGS_TO_RUN && !params.TAGS_TO_RUN.isEmpty()) {
+        currentBuild.description = "Suite: ${params.TAGS_TO_RUN}"
+        stage("${params.TAGS_TO_RUN} E2E Tests ${params.browser}") {
+          currentBuild.displayName = "${params.TAGS_TO_RUN} E2E Tests"
+          withEnv(["BLOB_REPORT_DIR=blob-reports/Tags-${params.browser}"]) {
+            yarnBuilder.yarn(buildPlaywrightCommand(params.TAGS_TO_RUN))
+          }
+        }
+      } else {
+        currentBuild.description = "Suite: ${testSuiteToRun}"
+        if (testSuiteToRun == 'bvt') {
+          runBvtStage()
+          runAnonNightlyRegressionStage()
+        }
+        if (testSuiteToRun == 'regression') {
+          runRegressionStages(regressionStages)
+        }
+        if (testSuiteToRun == 'bvt_and_regression') {
+          runBvtStage()
+          runRegressionStages(regressionStages)
+          runSmokeTestStages(smokeTestStages)
         }
       }
+    } finally {
       runMergeReportsStage()
-    } else {
-      currentBuild.description = "Suite: ${testSuiteToRun}"
-      if (testSuiteToRun == 'bvt') {
-        runBvtStage()
-        runAnonNightlyRegressionStage()
-      }
-      if (testSuiteToRun == 'regression') {
-        runRegressionStages(regressionStages)
-      }
-      if (testSuiteToRun == 'bvt_and_regression') {
-        runBvtStage()
-        runRegressionStages(regressionStages)
-        runSmokeTestStages(smokeTestStages)
-      }
     }
-    runMergeReportsStage()
   }
 }
