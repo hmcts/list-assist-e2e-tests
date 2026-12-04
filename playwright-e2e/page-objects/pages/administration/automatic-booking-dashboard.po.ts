@@ -210,7 +210,9 @@ export class AutomaticBookingDashboardPage extends Base {
   );
 
   readonly publishExternalListLocalityFilter = this.page
-    .getByRole("group", { name: "Localities filter list with 0" })
+    .locator(
+      'div.multiselect[aria-owns="publishExternalLists_PreviousRun_Locality_listbox"]',
+    )
     .getByRole("button", { name: "Open listbox" });
 
   readonly retryStatusInRow = this.page
@@ -608,14 +610,12 @@ export class AutomaticBookingDashboardPage extends Base {
       await expect(cells.nth(2)).toContainText(expectedRow.partyName);
       await expect(cells.nth(3)).toContainText(expectedRow.hearingType);
       if (expectedRow.hearingPlatform !== undefined) {
-
         const actualHearingPlatform = await cells.nth(4).innerText();
 
         HearingPlatformUtils.assertHearingPlatform(
-            actualHearingPlatform,
-            expectedRow.hearingPlatform,
+          actualHearingPlatform,
+          expectedRow.hearingPlatform,
         );
-
       }
       await expect(cells.nth(5)).toContainText(expectedRow.duration);
     }

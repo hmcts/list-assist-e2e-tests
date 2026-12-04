@@ -59,9 +59,9 @@ export class AddNewCasePage extends Base {
     "#matter-detail-matterDetailsCard #mtrCategoryId_listbox",
   );
 
-  readonly caseTypeSelector = this.page
+  readonly caseTypeCombo = this.page
     .locator("#matter-detail-matterDetailsCard")
-    .getByRole("combobox", { name: "Case Type list" });
+    .getByRole("combobox", { name: /Case Type/i });
 
   readonly caseTypeListbox = this.page.locator(
     "#matter-detail-matterDetailsCard #mtrMatterCdId_listbox",
@@ -108,15 +108,17 @@ export class AddNewCasePage extends Base {
 
   async selectService(service: string) {
     await this.serviceCombo.click();
-    await this.serviceListbox
-      .getByRole("option", { name: service, exact: true })
+    await this.page
+      .locator("#mtrCategoryId_listbox li[role='option']")
+      .filter({ hasText: service })
       .click();
   }
 
   async selectCaseType(caseType: string) {
-    await this.caseTypeSelector.click();
-    await this.caseTypeListbox
-      .getByRole("option", { name: caseType, exact: true })
+    await this.caseTypeCombo.click();
+    await this.page
+      .locator("#mtrMatterCdId_listbox li[role='option']")
+      .filter({ hasText: caseType })
       .click();
   }
 
@@ -147,7 +149,8 @@ export class AddNewCasePage extends Base {
 
   async assertCaseNewFieldIsNotPresent() {
     const isUnexpectedCaseNewFieldPresent =
-      (await this.caseNewFieldLabel.count()) > 0 || (await this.caseNewFieldInput.count()) > 0;
+      (await this.caseNewFieldLabel.count()) > 0 ||
+      (await this.caseNewFieldInput.count()) > 0;
 
     if (isUnexpectedCaseNewFieldPresent) {
       throw new Error(
