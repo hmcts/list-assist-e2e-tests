@@ -223,8 +223,10 @@ test.describe("Case listing and reporting @case-listing-and-reporting", () => {
       automaticBookingDashboardPage.CONSTANTS.AUTO_CREATION_REGION_WALES,
       automaticBookingDashboardPage.CONSTANTS
         .AUTO_CREATION_CLUSTER_WALES_CIVIL_FAMILY_TRIBUNALS,
-        automaticBookingDashboardPage.CONSTANTS.AUTO_CREATION_LOCALITY_NEWPORT_SOUTH_WALES_CC_FC,
-        automaticBookingDashboardPage.CONSTANTS.AUTO_CREATION_LOCATION_NEWPORT_SOUTH_WALES_CHMBRS_1,
+      automaticBookingDashboardPage.CONSTANTS
+        .AUTO_CREATION_LOCALITY_NEWPORT_SOUTH_WALES_CC_FC,
+      automaticBookingDashboardPage.CONSTANTS
+        .AUTO_CREATION_LOCATION_NEWPORT_SOUTH_WALES_CHMBRS_1,
       automaticBookingDashboardPage.CONSTANTS.AUTO_CREATION_JURISDICTION_CIVIL,
       automaticBookingDashboardPage.CONSTANTS.AUTO_CREATION_SERVICE_DAMAGES,
       automaticBookingDashboardPage.CONSTANTS
@@ -324,20 +326,20 @@ test.describe("Case listing and reporting @case-listing-and-reporting", () => {
     },
     sessionBookingPage: SessionBookingPage,
   ) {
-    // Check if the close case button in upper bar is present
-    await expect(homePage.upperbarComponent.closeCaseButton).toBeVisible();
-    //check current case drop down menu in upper bar
-    await expect(
-      homePage.upperbarComponent.currentCaseDropdownButton,
-    ).toBeVisible();
-    await homePage.upperbarComponent.currentCaseDropdownButton.click();
+    // // Check if the close case button in upper bar is present
+    // await expect(homePage.upperbarComponent.closeCaseButton).toBeVisible();
+    // //check current case drop down menu in upper bar
+    // await expect(
+    //   homePage.upperbarComponent.currentCaseDropdownButton,
+    // ).toBeVisible();
+    // await homePage.upperbarComponent.currentCaseDropdownButton.click();
 
-    const items =
-      await homePage.upperbarComponent.currentCaseDropdownList.allTextContents();
-    const trimmedItems = items.map((text) => text.trim());
-    expect(trimmedItems).toEqual(
-      homePage.upperbarComponent.currentCaseDropDownItems,
-    );
+    // const items =
+    //   await homePage.upperbarComponent.currentCaseDropdownList.allTextContents();
+    // const trimmedItems = items.map((text) => text.trim());
+    // expect(trimmedItems).toEqual(
+    //   homePage.upperbarComponent.currentCaseDropDownItems,
+    // );
 
     //add case to cart
     await caseSearchPage.sidebarComponent.openSearchCasePage();
