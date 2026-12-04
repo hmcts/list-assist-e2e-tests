@@ -66,3 +66,24 @@ yarn playwright test --project=chrome
 yarn playwright test --project=firefox
 yarn playwright test --project=webkit
 ```
+
+### Running an environment branch from Jenkins
+
+The master job using [Jenkinsfile_CNP](./Jenkinsfile_CNP) can run tests from another
+branch through **Build with Parameters**:
+
+- Set `TEST_BRANCH` to the branch name, for example `SIT_4.67.X`. Leave it blank
+  to use the job's normal SCM revision.
+- Set `ENVIRONMENT` to `SIT` or `TRG` independently of the branch.
+- Select `TEST_SUITE`, or set `TAGS_TO_RUN` to actual test tags. Do not enter a
+  branch name in `TAGS_TO_RUN`; it filters test titles and tags, not Git branches.
+
+The selected branch is checked out before Node setup, dependency installation,
+and build. The **Select Test Branch** stage logs the commit used for the run.
+Invalid or missing branches fail the build rather than falling back to master.
+PR builds reject branch overrides to preserve their SCM-selected revision.
+The pipeline definition still comes from the master job's Jenkinsfile; the
+selected branch supplies the test code, configuration, and dependencies.
+
+After this Jenkinsfile change is merged, run the master job once to refresh its
+parameters if `TEST_BRANCH` is not yet visible.

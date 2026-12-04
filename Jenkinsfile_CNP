@@ -4,6 +4,11 @@ properties([
   disableConcurrentBuilds(),
   parameters([
     string(
+      name: 'TEST_BRANCH',
+      defaultValue: '',
+      description: 'Optional test branch (e.g. SIT_4.67.X). Leave blank to use the job SCM revision. Not supported for PR builds.'
+    ),
+    string(
       name: 'FUNCTIONAL_TESTS_WORKERS',
       defaultValue: '6',
       description: 'Number of workers running functional tests'
@@ -133,6 +138,38 @@ withNightlyPipeline(type, product, component, 600) {
   enableSlackNotifications(channel)
 
   def yarnBuilder = new uk.gov.hmcts.contino.YarnBuilder(this)
+
+  before('build') {
+    stage('Select Test Branch') {
+      def testBranch = params.TEST_BRANCH?.trim()
+      if (testBranch) {
+        if (env.CHANGE_ID) {
+          error('TEST_BRANCH cannot override the SCM revision for a PR build.')
+        }
+        withEnv(["TEST_BRANCH=${testBranch}"]) {
+          sh 'git check-ref-format "refs/heads/$TEST_BRANCH"'
+        }
+        checkout([
+          $class: 'GitSCM',
+          branches: [[name: "refs/heads/${testBranch}"]],
+          userRemoteConfigs: scm.userRemoteConfigs.collect { remote ->
+            [
+              url: remote.url,
+              credentialsId: remote.credentialsId,
+              refspec: "+refs/heads/${testBranch}:refs/remotes/origin/${testBranch}"
+            ]
+          },
+          extensions: [
+            [$class: 'CloneOption', honorRefspec: true, noTags: true, shallow: false]
+          ]
+        ])
+        echo "Selected test branch: ${testBranch}"
+      } else {
+        echo 'Using the job SCM revision.'
+      }
+      sh 'git log -1 --format="Test revision: %H %s"'
+    }
+  }
 
   def smokeStages = [
     [name: 'Webkit - Smoke Tests', command: 'playwright test --project=bvt-webkit --grep @smoke'],
