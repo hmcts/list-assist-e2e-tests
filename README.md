@@ -66,3 +66,20 @@ yarn playwright test --project=chrome
 yarn playwright test --project=firefox
 yarn playwright test --project=webkit
 ```
+
+### Allure Report 3
+
+The Playwright configuration writes Allure results to `allure-results`. Generate and open a local report with:
+
+```bash
+yarn allure:clean
+yarn playwright test --project=bvt-chrome
+yarn allure:generate
+yarn allure:open
+```
+
+Allure Report 3 requires Node.js 22.18 or newer; Node.js 24 is supported. `yarn allure:clean` removes generated result and report directories.
+
+Both Jenkins pipelines generate Allure Report 3 with the project's Node-based `allure` CLI and publish the overview, Awesome, Dashboard, and Allure2 views through the existing HTML Publisher integration. The three standalone HTML views are also archived as build artifacts for download and offline viewing. No Jenkins Allure plugin, additional Jenkins plugin, or Java runtime is required.
+
+Allure reports include the application, environment, release version, Jenkins build number, and Node.js version where those environment values are available. Per-test duration, screenshots, and traces follow the existing Playwright integration and attachment settings. Credentials and tokens are not explicitly added to report metadata. Since failure attachments may contain application data, restrict report access using the Jenkins job's existing permissions.

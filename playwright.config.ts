@@ -10,6 +10,23 @@ export default defineConfig({
   snapshotDir: "./playwright-e2e/snapshots",
   reporter: [
     [
+      "allure-playwright",
+      {
+        resultsDir: process.env.ALLURE_RESULTS_DIR || "allure-results",
+        environmentInfo: {
+          application: "List Assist",
+          test_environment: process.env.ENVIRONMENT || "local",
+          application_release_version:
+            process.env.APP_RELEASE_VERSION ||
+            process.env.APP_VERSION ||
+            process.env.RELEASE_VERSION ||
+            "unknown",
+          jenkins_build_number: process.env.BUILD_NUMBER || "local",
+          node_version: process.version,
+        },
+      },
+    ],
+    [
       "blob",
       {
         outputDir: process.env.BLOB_REPORT_DIR || "blob-report",
