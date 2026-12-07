@@ -1,4 +1,4 @@
-import { Locator, Page } from "@playwright/test";
+import { expect, Locator, Page } from "@playwright/test";
 
 export class UpperbarComponent {
   readonly logoutButton = this.root.locator("#logout");
@@ -54,4 +54,11 @@ export class UpperbarComponent {
     private root: Locator,
     private page: Page,
   ) {}
+
+  // Polls once per second for up to 30s, clicking logout as soon as it is visible
+  async logoutWhenAvailable(timeout = 30_000) {
+    await expect(async () => {
+      await this.logoutButton.click({ timeout: 1_000 });
+    }).toPass({ intervals: [1_000], timeout });
+  }
 }

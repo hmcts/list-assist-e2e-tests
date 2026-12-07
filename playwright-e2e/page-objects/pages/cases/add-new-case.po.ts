@@ -46,7 +46,7 @@ export class AddNewCasePage extends Base {
   };
 
   //new case page
-  readonly newCaseHeader = this.page.locator("h1.header-title.my-2");
+  readonly newCaseHeader = this.page.getByRole("heading", { level: 1 });
   readonly jurisdictionSelector = this.page
     .getByLabel("Jurisdiction")
     .getByText("Select One");
@@ -203,22 +203,10 @@ export class AddNewCasePage extends Base {
     // Click save button
     await this.saveButton.click();
 
-    //confirms banner for created case is visible
-    await expect
-      .poll(
-        async () => {
-          return await this.newCaseHeader.isVisible();
-        },
-        {
-          intervals: [2_000],
-          timeout: 30_000,
-        },
-      )
-      .toBeTruthy();
-
-    await expect(
-      this.newCaseHeader.filter({ hasText: caseName }),
-    ).toBeVisible();
+    await expect(this.newCaseHeader).toHaveText(
+      `Case ${hmctsCaseNumber} (${caseName})`,
+      { timeout: 30_000 },
+    );
   }
 
   /**

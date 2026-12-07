@@ -763,9 +763,10 @@ export class HearingSchedulePage extends Base {
         10_000,
         250,
       );
+      const listingsAvailable = (await this.selectListingCheckbox.count()) > 0;
 
-      if (checkboxVisible) {
-        // Path 1: Checkbox visible - proceed with cancel listings flow
+      if (checkboxVisible && listingsAvailable) {
+        // Path 1: Listings exist - proceed with cancel listings flow
         await expect(this.selectAllListingsCheckbox).toBeVisible();
         await expect(this.selectAllListingsCheckbox).toBeEnabled();
         await this.selectAllListingsCheckbox.check({ force: true });
@@ -877,15 +878,9 @@ export class HearingSchedulePage extends Base {
           )
           .toBeTruthy();
 
-        // Use the Delete button from Session Booking page (id="deleteVenueBooking")
-        const deleteVenueBookingButton = this.page.locator(
-          "#deleteVenueBooking",
-        );
-
-        await deleteVenueBookingButton.click();
-        await this.waitForLoad();
+        await expect(this.deleteSessionButton).toBeVisible();
+        await this.deleteSessionButton.click();
         await expect(this.header).toBeVisible();
-        
       }
     }
   }

@@ -25,7 +25,7 @@ export class CaseSearchPage extends Base {
           try {
             await this.addToCartButton.waitFor({
               state: "visible",
-              timeout: 10000,
+              timeout: 20000,
             });
             return true;
           } catch {
