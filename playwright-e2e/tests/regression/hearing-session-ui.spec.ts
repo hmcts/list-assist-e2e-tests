@@ -186,7 +186,7 @@ async function assertAdvFilterDropdownOptions(
   await dropdown.click();
   for (const option of options) {
     await expect(
-      page.getByRole("option", { name: option, exact: true }),
+      page.getByRole("option", { name: option.trim(), exact: true }),
     ).toBeVisible();
   }
   await page.keyboard.press("Escape");

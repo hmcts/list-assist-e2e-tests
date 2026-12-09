@@ -11,7 +11,7 @@ export const allRegions = [
 ];
 
 export const allClusters = [
-  "Avon, Somerset and Gloucestershire",
+  "Avon , Somerset and Gloucestershire ",
   "Bedfordshire, Cambridgeshire and Hertfordshire",
   "Central London Tribunals",
   "Cheshire and Merseyside Civil, Family and Tribs",
