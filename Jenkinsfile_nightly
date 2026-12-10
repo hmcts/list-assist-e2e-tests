@@ -28,7 +28,7 @@ properties([
   ])
 ])
 
-@Library("Infrastructure@2.16.0")
+@Library("Infrastructure@2.18.0")
 
 def type = "nodejs"
 def product = "snl-automation"
